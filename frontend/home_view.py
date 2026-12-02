@@ -11,7 +11,6 @@ from config.settings import (
     APP_NAME,
     APP_SLOGAN,
     SCIENTIFIC_DISCLAIMER_AR,
-    SHOW_EXPERIMENTAL_PHARMACOLOGY,
 )
 
 
@@ -224,23 +223,22 @@ def render_home_overview(on_navigate: Callable[[str], None], lang: str = "ar") -
         if st.button("الدخول إلى Concentration Lab" if is_ar else "Open Concentration Lab", key="home_go_concentration"):
             on_navigate("concentration")
 
-    if SHOW_EXPERIMENTAL_PHARMACOLOGY:
-        with c6:
-            st.markdown(
-                f"""
+    with c6:
+        st.markdown(
+            f"""
 <div class="ml-section-card">
-  <span class="ml-module-pill">{('خطة التطوير' if is_ar else 'Roadmap')}</span>
-  <h3>6. Pharmacology – علم الأدوية</h3>
-  <p><strong>{('علم الأدوية الجزيئي والسريري (قيد التطوير المستقبلي)' if is_ar else 'Pharmacology & Clinical Therapeutics (Experimental)')}</strong></p>
+  <span class="ml-module-pill">{('المختبر 06 • أساسيات علم الأدوية' if is_ar else 'Lab 06 • Pharmacology Basics')}</span>
+  <h3>6. Pharmacology – أساسيات علم الأدوية</h3>
+  <p><strong>{('مرجع تعليمي مبسط لطلاب الصيدلة (التصنيف، آلية العمل، الاستخدامات، والمعلومات الأساسية)' if is_ar else 'Simplified Educational Reference for Pharmacy Students')}</strong></p>
   <p>
-    {('واجهة مبدئية مهيكلة لـ 7 محاور في علم الأدوية مخصصة للمراحل المستقبلية.' if is_ar
-      else 'Structured preview of 7 pharmacology pillars for future roadmap phases.')}
+    {('استعرض الأدوية الموثقة حسب المجموعات الدوائية الأساسية مع شرح مبسط لآلية العمل والاستخدامات العلاجية العامة والمعلومات التعريفية الموثقة من ChEMBL وPubChem.' if is_ar
+      else 'Browse verified medicines by basic drug class with simplified Mechanism of Action, general Therapeutic Uses, and verified Basic Drug Information from ChEMBL and PubChem.')}
   </p>
 </div>
 """,
-                unsafe_allow_html=True,
-            )
-            if st.button("معاينة Pharmacology" if is_ar else "Preview Pharmacology", key="home_go_pharmacology"):
-                on_navigate("pharmacology")
+            unsafe_allow_html=True,
+        )
+        if st.button("الدخول إلى Pharmacology" if is_ar else "Open Pharmacology", key="home_go_pharmacology"):
+            on_navigate("pharmacology")
 
     st.info(SCIENTIFIC_DISCLAIMER_AR)

@@ -149,6 +149,30 @@ def evaluate_logp_endpoint(body: LogPRequest) -> dict[str, Any]:
     return _json_safe(res)
 
 
+@app.get("/api/v1/pharmacology/overview")
+def pharmacology_overview_endpoint() -> dict[str, Any]:
+    return _json_safe(MolecuLensAPI.pharmacology_overview())
+
+
+@app.get("/api/v1/pharmacology/drugs")
+def pharmacology_drugs_endpoint(
+    class_id: str | None = Query(default="all", max_length=64),
+    q: str | None = Query(default=None, max_length=120),
+) -> dict[str, Any]:
+    res = MolecuLensAPI.list_pharmacology_drugs(class_id=class_id, query=q)
+    if not res.get("ok"):
+        raise HTTPException(status_code=int(res.get("status_code", 400)), detail=res.get("message_ar", "Invalid request"))
+    return _json_safe(res)
+
+
+@app.get("/api/v1/pharmacology/drugs/{drug_key}")
+def pharmacology_drug_detail_endpoint(drug_key: str) -> dict[str, Any]:
+    res = MolecuLensAPI.get_pharmacology_drug(drug_key)
+    if not res.get("ok"):
+        raise HTTPException(status_code=int(res.get("status_code", 404)), detail=res.get("message_ar", "Drug not found"))
+    return _json_safe(res)
+
+
 @app.get("/api/v1/audit/scientific")
 def scientific_audit_endpoint() -> dict[str, Any]:
     return _json_safe(MolecuLensAPI.scientific_audit())

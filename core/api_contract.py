@@ -464,19 +464,127 @@ class MolecuLensAPI:
     @staticmethod
     def pharmacology_overview() -> dict[str, Any]:
         endpoint = "/api/v1/pharmacology/overview"
-        from pharmacy.pharmacology_module import PHARMACOLOGY_EDUCATIONAL_DISCLAIMER_AR, PHARMACOLOGY_PILLARS
+        from pharmacy.pharmacology_module import get_pharmacology_overview_data
+
+        overview = get_pharmacology_overview_data()
+        return make_api_response(
+            ok=True,
+            status_code=200,
+            ui_state="ready",
+            endpoint=endpoint,
+            message_ar="تم استرجاع نظرة عامة على قسم أساسيات علم الأدوية (Pharmacology) بنجاح.",
+            message_en="Educational Pharmacology basics overview retrieved successfully.",
+            data=overview,
+        )
+
+    @staticmethod
+    def list_pharmacology_drugs(
+        class_id: str | None = None,
+        query: str | None = None,
+    ) -> dict[str, Any]:
+        endpoint = "/api/v1/pharmacology/drugs"
+        from pharmacy.pharmacology_module import (
+            PHARMACOLOGY_EDUCATIONAL_DISCLAIMER_AR,
+            filter_pharmacology_drugs,
+            list_pharmacology_classes,
+        )
+
+        cleaned_query: str | None = None
+        if query is not None and str(query).strip():
+            valid, cleaned, err_msg = validate_search_query(str(query))
+            if not valid:
+                return make_api_response(
+                    ok=False,
+                    status_code=400,
+                    ui_state="error",
+                    endpoint=endpoint,
+                    message_ar=err_msg,
+                    message_en=err_msg,
+                    error_code="INVALID_PHARMACOLOGY_QUERY",
+                    error_details_ar=err_msg,
+                )
+            cleaned_query = cleaned
+
+        cleaned_class = (class_id or "all").strip().lower()
+        valid_class_ids = {"all", *(c["class_id"] for c in list_pharmacology_classes())}
+        if cleaned_class not in valid_class_ids:
+            return make_api_response(
+                ok=False,
+                status_code=400,
+                ui_state="error",
+                endpoint=endpoint,
+                message_ar=f"المجموعة الدوائية غير معروفة: {cleaned_class}",
+                message_en=f"Unknown drug class_id: {cleaned_class}",
+                error_code="UNKNOWN_DRUG_CLASS",
+            )
+
+        drugs = filter_pharmacology_drugs(class_id=cleaned_class, query=cleaned_query)
+        return make_api_response(
+            ok=True,
+            status_code=200,
+            ui_state="ready" if drugs else "empty",
+            endpoint=endpoint,
+            message_ar=(
+                f"تم العثور على {len(drugs)} دواءً موثقاً في قسم أساسيات علم الأدوية."
+                if drugs
+                else "لم يُعثر على دواء مطابق في السجل الدوائي الموثق حالياً."
+            ),
+            message_en=(
+                f"Found {len(drugs)} verified drugs in Pharmacology basics."
+                if drugs
+                else "No matching drug found in the verified Pharmacology catalog."
+            ),
+            data={
+                "class_id": cleaned_class,
+                "query": cleaned_query,
+                "count": len(drugs),
+                "drugs": drugs,
+                "educational_vs_medical_disclaimer_ar": PHARMACOLOGY_EDUCATIONAL_DISCLAIMER_AR,
+            },
+        )
+
+    @staticmethod
+    def get_pharmacology_drug(drug_identifier: str) -> dict[str, Any]:
+        endpoint = "/api/v1/pharmacology/drugs/{drug_key}"
+        from pharmacy.pharmacology_module import (
+            PHARMACOLOGY_EDUCATIONAL_DISCLAIMER_AR,
+            get_pharmacology_drug_detail,
+        )
+
+        valid, cleaned, err_msg = validate_search_query(str(drug_identifier or ""))
+        if not valid:
+            return make_api_response(
+                ok=False,
+                status_code=400,
+                ui_state="error",
+                endpoint=endpoint,
+                message_ar=err_msg,
+                message_en=err_msg,
+                error_code="INVALID_DRUG_IDENTIFIER",
+                error_details_ar=err_msg,
+            )
+
+        drug = get_pharmacology_drug_detail(cleaned)
+        if drug is None:
+            return make_api_response(
+                ok=False,
+                status_code=404,
+                ui_state="empty",
+                endpoint=endpoint,
+                message_ar="الدواء المطلوب غير متوفر في السجل المحلي الموثق لقسم علم الأدوية.",
+                message_en="Requested drug is not available in the verified local Pharmacology catalog.",
+                error_code="DRUG_NOT_FOUND",
+            )
 
         return make_api_response(
             ok=True,
             status_code=200,
             ui_state="ready",
             endpoint=endpoint,
-            message_ar="قسم علم الأدوية (Pharmacology) في حالة Coming Soon – قيد التطوير.",
-            message_en="Pharmacology module is in Coming Soon status.",
+            message_ar=f"تم استرجاع البيانات التعليمية الموثقة للدواء: {drug['name_ar']}.",
+            message_en=f"Verified educational drug data retrieved for {drug['name_en']}.",
             data={
-                "status": "coming_soon",
-                "status_label_ar": "Coming Soon – قيد التطوير",
-                "pillars": PHARMACOLOGY_PILLARS,
+                "drug": drug,
                 "educational_vs_medical_disclaimer_ar": PHARMACOLOGY_EDUCATIONAL_DISCLAIMER_AR,
             },
         )

@@ -277,11 +277,12 @@ def test_api_logp_and_modify_endpoints_with_valid_and_invalid_smiles(api):
     _assert_envelope(api.modify_structure("", "hydroxyl_to_chloro"), allowed_status={400})
 
 
-def test_api_pharmacology_overview_is_marked_coming_soon(api):
-    pytest.importorskip("streamlit")
+def test_api_pharmacology_overview_is_active_and_simplified(api):
     res = api.pharmacology_overview()
     _assert_envelope(res, allowed_status={200})
-    assert res["data"]["status"] == "coming_soon"
+    assert res["data"]["status"] == "active"
+    assert len(res["data"]["pillars"]) == 4
+    assert res["data"]["total_drugs"] >= 9
 
 
 # ==============================================================================

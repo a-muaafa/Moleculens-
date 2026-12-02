@@ -1,8 +1,7 @@
 """
 Main entry point for the MolecuLens scientific platform.
 Integrates Home, Explore & Understand, the unified Reaction Lab (Reaction Prediction & Stoichiometry),
-Molecular Intelligence, Titration Lab, and Concentration Lab.
-Incomplete experimental modules (such as Pharmacology) remain hidden from the demo UI by default.
+Molecular Intelligence, Titration Lab, Concentration Lab, and the simplified Educational Pharmacology module.
 """
 
 from typing import Any
@@ -11,7 +10,6 @@ from config.settings import (
     APP_NAME,
     APP_SLOGAN,
     SCIENTIFIC_DISCLAIMER_AR,
-    SHOW_EXPERIMENTAL_PHARMACOLOGY,
 )
 from frontend.explore_view import render_explore_section
 from frontend.home_view import render_hero_header, render_home_overview
@@ -33,17 +31,13 @@ if "active_section" not in st.session_state:
 if st.session_state.get("active_section") == "prediction":
     st.session_state["active_section"] = "reaction_lab"
 
-# Keep incomplete experimental Pharmacology hidden in demo mode
-if st.session_state.get("active_section") == "pharmacology" and not SHOW_EXPERIMENTAL_PHARMACOLOGY:
-    st.session_state["active_section"] = "home"
+# Simplified Educational Pharmacology is active and backed by verified local records.
 
 inject_platform_styles(lang=app_lang)
 
 
 def _navigate_to(section_key: str) -> None:
     target = "reaction_lab" if section_key == "prediction" else section_key
-    if target == "pharmacology" and not SHOW_EXPERIMENTAL_PHARMACOLOGY:
-        target = "home"
     st.session_state["active_section"] = target
     st.rerun()
 
@@ -70,9 +64,8 @@ nav_options: dict[str, str] = {
     "molecular_intelligence": "الذكاء الجزيئي (Molecular AI)",
     "titration": "مختبر المعايرة (Titration)",
     "concentration": "حاسبة التراكيز (Concentration)",
+    "pharmacology": "علم الأدوية (Pharmacology)",
 }
-if SHOW_EXPERIMENTAL_PHARMACOLOGY:
-    nav_options["pharmacology"] = "6. Pharmacology – علم الأدوية (Coming Soon)"
 
 nav_keys = list(nav_options.keys())
 current_idx = nav_keys.index(st.session_state["active_section"]) if st.session_state["active_section"] in nav_keys else 1
@@ -104,7 +97,7 @@ try:
         render_titration_view(lang=app_lang)
     elif active_tab == "concentration":
         render_concentration_view(lang=app_lang)
-    elif active_tab == "pharmacology" and SHOW_EXPERIMENTAL_PHARMACOLOGY:
+    elif active_tab == "pharmacology":
         from frontend.pharmacology_view import render_pharmacology_view
         render_pharmacology_view(lang=app_lang)
 except Exception:

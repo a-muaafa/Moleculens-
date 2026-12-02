@@ -1,7 +1,8 @@
 # MolecuLens
 **Scientific Learning & Exploration Platform**  
 **الشعار (Slogan):** See Molecules. Understand Science.  
-**الفريق التطويري (Development Team):** BioCode
+**الفريق التطويري (Development Team):** BioCode  
+**التوثيق الشامل للمشروع (Documentation):** [📖 دليل وتوثيق المشروع الكامل (docs/DOCUMENTATION.md)](./docs/DOCUMENTATION.md) | [🔌 عقد واجهة البرمجة (docs/API_CONTRACT.md)](./docs/API_CONTRACT.md) | [📚 المصادر والتراخيص (SOURCES_AND_LICENSES.md)](./SOURCES_AND_LICENSES.md)
 
 > **English summary (for judges):** MolecuLens is a bilingual (Arabic/English) learning platform for pharmacy and science students. It searches substances, shows 2D/3D structures, explains safety data, and computes reactions **only when they are documented or follow a verified general rule**. It never invents a reaction. Its LogP module separates the deterministic Wildman-Crippen calculation from a trained Ridge QSAR model and a Physics-Informed Hybrid Residual QSAR model validated with Holdout, 5-fold CV, 5-fold Bemis-Murcko Scaffold Split, and Leak-Free Leave-One-Chemical-Class-Out (LOCO), complete with per-molecule leverage uncertainty and feature attribution. Reproduce the numbers with `python scripts/evaluate_logp.py`.
 
@@ -16,13 +17,13 @@
 ## 1. الفكرة العامة للمنصة (Platform Overview)
 **MolecuLens** هي منصة تعليمية واستكشافية علمية تفاعلية باللغة العربية والمصطلحات العلمية ثنائية اللغة، مصممة لتمكين طلاب الصيدلة والعلوم من استكشاف المواد الكيميائية والدوائية والحيوية وفهم تركيبها وخصائصها وإرشادات سلامتها المخبرية قبل دخول المختبر (`Pre-Lab Simulation`)، أو دخول مختبر التفاعلات لتحليل المعادلات والحسابات الكيميائية المولية والستوكيومترية بدقة، حيث تتولى النواة العلمية المشتركة (`Scientific Core`) عمليات البحث الذكي، وتصنيف الكيانات، والتحقق المزدوج من هوية المركبات، وتوحيد البيانات، وإجراء الحسابات الحتمية دون تخمين أو اختراع قيم افتراضية.
 
-تتكون نسخة العرض الحالية من خمسة مختبرات ووحدات رئيسية مكتملة (مع إبقاء قسم `Pharmacology` مخفياً ضمن خطة التطوير المستقبلية):
+تتكون المنصة حالياً من ست وحدات ومختبرات رئيسية نشطة وموثقة (لمزيد من التفاصيل المعمارية والتشغيلية راجع [التوثيق الشامل للمشروع](./docs/DOCUMENTATION.md)):
 1. **Explore & Understand (استكشاف المادة وفهم خصائصها والمساعد الذكي):** استكشاف العناصر والمركبات الكيميائية والمواد الدوائية والبروتينات عبر خانة بحث واحدة موحدة وذكية، وعرض معلوماتها الأساسية، وتركيبها الذري، وبنيتها ثنائية وثلاثية الأبعاد البارزة (`2D & 3D Structure Viewer`)، ومحددات ليبينسكي الدوائية (`Lipinski Rule of Five`)، وبطاقة تهيئة وسلامة طالب الصيدلة قبل المختبر (`Pharmacy Pre-Lab Safety & QC Protocol`)، والتفسير العلمي المتدرج بمستويين (مبسط للطالب وجامعي متقدم) مدعوماً بمساعد الذكاء الاصطناعي (`AI Scientific Assistant`).
 2. **Reaction Lab – مختبر التفاعلات الكيميائية (مدمج وشامل):** يجمع بين استكشاف وتوقع التفاعلات الكيميائية بنظام إدخال حر لأي مادتين أو أكثر مع ترتيب النتائج على ثلاثة مستويات دليل صريحة (**تفاعل موثّق** بمرجع علمي، أو **استنتاج قواعدي** من قاعدة كيميائية معلنة مع ذكر مصدرها وحدودها، أو **تأكيد عدم حدوث تفاعل** صراحةً مع التعليل الثرموديناميكي والكهروكيميائي أو **غياب الأدلة** دون أي اختلاق لنواتج وهمية)، إلى جانب اختيار التفاعلات الموثقة ودراسة الستوكيومتري والمتفاعل المحدد والفائض والمردود النظري، والتمثيل البصري لمراحل التجربة، ومخطط مسار الطاقة (`Plotly`)، ومحلل سيناريوهات ماذا لو (`What-If Analysis`)، مع الدعم الكامل لـ 3 و4 مواد متفاعلة، واستخراج المعادلة الأيونية الكاملة والصافية والأيونات المتفرجة (`Spectator Ions`)، وتحليل الاتزان الكيميائي (`⇌`) والمسارات المتنافسة، وتحذيرات السلامة المخبرية، وتصدير تقرير التجربة بصيغة **PDF** و**HTML القابل للطباعة**.
 3. **Molecular Intelligence (الذكاء الجزيئي والتعديل البنيوي):** حساب بصمات مورغان الجزيئية (`Morgan Fingerprints`) ومعامل تشابه تانيموتو (`Tanimoto Similarity`) للعثور على أقرب المركبات بنيوياً في السجل العلمي، ومحرر **التعديل البنيوي الافتراضي (`in silico`)** للمجموعات الوظيفية عبر `SMARTS` مع فحوصات سلامة متعددة الخطوات دون ادعاء تحسين النفاذية أو الفعالية الدوائية تلقائياً، إلى جانب الفصل الصريح بين حساب `cLogP` الحتمي (Wildman-Crippen) ونموذج انحدار `Ridge QSAR` المُدرَّب والمُقيَّم فعلياً على **120 مركباً مرجعياً** بدون تسرب بيانات بحجب الفئة الكيميائية (`Leave-One-Class-Out`).
 4. **Titration Lab (مختبر المعايرة الافتراضي الموسّع):** قاعدة أكاديمية موسعة تضم **41 حمضاً** و**30 قاعدة** و**23 كاشفاً ومؤشراً** مع حساب الكتل المولية ديناميكياً من أوزان IUPAC الذرية القياسية، وثوابت التأين $pKa$ و $pKb$ من المراجع القياسية (CRC Handbook و Harris QCA)، وحساب جدول نقاط التكافؤ المرحلية للأحماض والقواعد متعددة البروتونات، وسعة المحاليل المنظمة الكمية (`Van Slyke Buffer Capacity β`)، والتفريق الكمي بين نقطة التكافؤ ونقطة النهاية اللونية، ودعم التخفيف والحسابات الرياضية خطوة بخطوة مع توضيح حدود النموذج وتصدير تقرير المعايرة بصيغة PDF.
 5. **Concentration Lab (حاسبة التراكيز وإعداد المحاليل):** حساب المولارية (M)، العيارية (N)، أجزاء المليون والمليار (ppm/ppb)، والنسب المئوية (% w/w, % w/v, % v/v)، وقانون التخفيف C1V1 = C2V2 وتوليد بروتوكولات تحضير معملية خطوة بخطوة.
-- **خطة التطوير المستقبلية (مخفي في نسخة العرض الحالية):** قسم `Pharmacology – علم الأدوية` (مبني برمجياً في الخلفية ومخفي من واجهة العرض حتى اكتمال ربطه الموثق بمصادر `ChEMBL Mechanism` و`openFDA`).
+6. **Pharmacology – أساسيات علم الأدوية:** قسم تعليمي مبسط وموجّه لطلاب الصيدلة يقتصر على أربعة محاور موثقة من السجل المحلي (`ChEMBL` و`PubChem`): تصنيف الأدوية إلى مجموعات دوائية أساسية (`Drug Classification`)، آلية العمل (`Mechanism of Action`)، الاستخدامات العلاجية العامة (`Therapeutic Uses`)، والمعلومات التعريفية الأساسية (`Basic Drug Information`) لـ 9 أدوية موثقة، دون تداخلات دوائية أو حساب جرعات أو وصفات علاجية.
 
 ---
 
@@ -123,7 +124,7 @@
 
 ```mermaid
 flowchart TD
-    UI["واجهة المستخدم (Frontend UI: Home | Explore & Understand | Reaction Lab | Molecular Intelligence | Titration | Concentration)"]
+    UI["واجهة المستخدم (Frontend UI: Home | Explore & Understand | Reaction Lab | Molecular Intelligence | Titration | Concentration | Pharmacology)"]
     CORE["النواة التنسيقية (Application Core: core/orchestrator.py & validators.py)"]
     SRCH["محرك البحث وتصنيف الكيانات (search/search_engine.py & entity_classifier.py)"]
     LDB["قاعدة البيانات المحلية الذكية (data_integrations/local_db.py SQLite)"]
@@ -175,7 +176,7 @@ pytest -v                      # تشغيل الاختبارات
 pytest --cov=. --cov-report=term-missing   # قياس التغطية
 ```
 
-تغطية ملفات الاختبار الـ 22:
+تغطية ملفات الاختبار الـ 23:
 - `tests/test_molecular_intelligence.py`: اختبارات حساب بصمات مورغان ومعامل تانيموتو، والتعديل البنيوي الافتراضي (`in silico`) وفحوصات الاستقرار ومطابقة السجل، وفصل حساب `cLogP` الحتمي عن تقييم `Ridge QSAR` التجريبي ومجال الانطباق.
 - `tests/test_what_if.py`: اختبارات مقارنة سيناريوهات ماذا لو، ورصد تحول المتفاعل المحدد، وتحليل أثر الضغط المرتكز على $\Delta n_{\text{gas}}$، وتحليل أثر الحرارة المرتكز على الإنثالبي والامتناع عن الاستنتاج عند غيابه.
 - `tests/test_reaction_visualizer.py`: اختبارات توليد صور SVG للمتفاعلات والنواتج، ومصفوفة تدقيق حفظ الذرات، وتمييز حسابات `ΔH` الموثقة عن العرض التوضيحي وإخفاء الأرقام الافتراضية في مخطط الطاقة.
@@ -195,6 +196,7 @@ pytest --cov=. --cov-report=term-missing   # قياس التغطية
 - `tests/test_offline_and_caching.py`: اختبارات العمل دون إنترنت (مهلة 3 ثوانٍ، أخطاء SSL والاتصال، التجارب الجاهزة، التخزين المؤقت وإبطال الكاش، وإخفاء القسم غير المكتمل).
 - `tests/test_titration_all_catalog.py`: اختبار ديناميكي شامل لجميع الأحماض الـ 41 والقواعد الـ 30 والكواشف الـ 23 المسجلة فعلياً، مع التحلل المائي والتأين الذاتي للماء والحالات الحدّية.
 - `tests/test_rdkit_fallback_parity.py`: اختبارات المطابقة والشفافية لبديل RDKit المدمج بلغة Python (SMILES، الأوزان الجزيئية، مورغان/تانيموتو، SMARTS، وBemis-Murcko Scaffolds).
+- `tests/test_pharmacology.py`: اختبارات قسم أساسيات علم الأدوية (المحاور الأربعة، تصنيف وبحث الأدوية الموثقة، مسارات FastAPI، وعدم اختلاق البيانات، وفحص عرض الواجهة).
 
 ---
 
