@@ -1,6 +1,6 @@
 """
 Comprehensive tests for the simplified educational Pharmacology module:
-- Strict 4-pillar educational scope (no DDI, dosing, prescriptions, AI, or Coming Soon stubs)
+- Strict 4-pillar educational scope (no interactions, dosing, prescriptions, AI, or Coming Soon stubs)
 - Verified local data backing (ChEMBL / PubChem) and honest handling of missing data
 - MolecuLensAPI contract & FastAPI REST endpoints
 - Regression verification for Explore, Reaction Lab, Titration Lab, Concentration Calculator, and Molecular Intelligence
@@ -93,7 +93,7 @@ class TestSimplifiedPharmacologyModule(unittest.TestCase):
             self.assertNotIn("planned_sources", pillar)
 
         # Ensure removed/prohibited concepts are not present as pillars
-        prohibited = {"adme", "dose_response", "adverse_effects", "ddi", "interactions", "dosing"}
+        prohibited = {"adme", "dose_response", "adverse_effects", "interactions", "dosing", "prescriptions"}
         self.assertTrue(prohibited.isdisjoint(set(codes)))
 
     def test_catalog_backed_by_verified_local_drugs_only(self) -> None:
@@ -226,6 +226,8 @@ class TestSimplifiedPharmacologyModule(unittest.TestCase):
 
     def test_frontend_views_render_cleanly_without_coming_soon_stubs(self) -> None:
         orig_st = sys.modules.get("streamlit")
+        orig_pv = sys.modules.get("frontend.pharmacology_view")
+        orig_hv = sys.modules.get("frontend.home_view")
         try:
             # 1. Render Pharmacology view in Arabic with default selection
             mock_st = _make_mock_streamlit(selectbox_index=0, text_input_value="")
@@ -268,6 +270,14 @@ class TestSimplifiedPharmacologyModule(unittest.TestCase):
                 sys.modules.pop("streamlit", None)
             else:
                 sys.modules["streamlit"] = orig_st
+            if orig_pv is None:
+                sys.modules.pop("frontend.pharmacology_view", None)
+            else:
+                sys.modules["frontend.pharmacology_view"] = orig_pv
+            if orig_hv is None:
+                sys.modules.pop("frontend.home_view", None)
+            else:
+                sys.modules["frontend.home_view"] = orig_hv
 
     def test_modified_python_files_compile_cleanly(self) -> None:
         repo_root = Path(__file__).resolve().parent.parent
