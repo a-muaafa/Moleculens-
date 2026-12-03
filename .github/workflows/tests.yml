@@ -49,7 +49,7 @@ jobs:
         env:
           ALLOW_EXTERNAL_NETWORK: "false"
         run: |
-          pytest -v tests/test_offline_and_caching.py tests/test_titration_all_catalog.py tests/test_titration_reference_curves.py tests/test_rdkit_fallback_parity.py tests/test_scientific_hardening_v33.py
+          pytest -v tests/test_offline_and_caching.py tests/test_titration_all_catalog.py tests/test_titration_reference_curves.py tests/test_rdkit_fallback_parity.py tests/test_scientific_hardening_v33.py tests/test_pharmacology.py tests/test_quality_p0_p1.py
 
       - name: Run full test suite with coverage and JUnit report
         run: |
@@ -108,4 +108,4 @@ jobs:
         run: |
           python scripts/benchmark_rdkit_parity.py
           python scripts/evaluate_logp.py
-          pytest -v tests/test_offline_and_caching.py tests/test_titration_all_catalog.py tests/test_titration_reference_curves.py tests/test_rdkit_fallback_parity.py tests/test_scientific_hardening_v33.py
+          pytest -v tests/test_offline_and_caching.py tests/test_titration_all_catalog.py tests/test_titration_reference_curves.py tests/test_rdkit_fallback_parity.py tests/test_scientific_hardening_v33.py tests/test_pharmacology.py tests/test_quality_p0_p1.py

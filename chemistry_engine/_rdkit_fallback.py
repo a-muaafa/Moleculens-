@@ -1015,14 +1015,76 @@ def _calc_num_hbd(mol: _Mol) -> int:
     return sum(1 for a in mol.atoms if a.symbol in ("N", "O") and a.GetTotalNumHs() > 0)
 
 
+def _is_bonded_to_double_bonded_hetero(mol: _Mol, atom_idx: int) -> bool:
+    """Checks if a carbon/sulfur/phosphorus neighbor has a double bond to O, N, P, or S (e.g., amide/carboxylic acid)."""
+    atom = mol.atoms[atom_idx]
+    for bi in atom.bond_indices:
+        b = mol.bonds[bi]
+        other_idx = b.end_idx if b.begin_idx == atom_idx else b.begin_idx
+        other = mol.atoms[other_idx]
+        if b.bond_type == BondType.DOUBLE and other.symbol in {"O", "N", "P", "S"}:
+            return True
+    return False
+
+
 def _calc_num_hba(mol: _Mol) -> int:
+    """Approximates RDKit Lipinski NumHAcceptors rules (excludes carboxylic -OH, amide N, pyrrole nH, and charged N+)."""
     count = 0
     for a in mol.atoms:
+        if a.formal_charge > 0:
+            continue
+        total_h = a.GetTotalNumHs()
         if a.symbol == "O":
-            count += 1
-        elif a.symbol == "N" and a.formal_charge <= 0:
-            # Exclude amide N or nitro N+
-            count += 1
+            if a.is_aromatic:
+                # Aromatic furan/oxazole oxygen (o;+0)
+                if a.formal_charge == 0:
+                    count += 1
+                continue
+            if total_h == 1:
+                # Exclude carboxylic/ester-like hydroxyl O bonded to C(=O)/S(=O)/P(=O)
+                bonded_to_carbonyl = any(
+                    _is_bonded_to_double_bonded_hetero(mol, nb)
+                    for nb in a.neighbors
+                    if mol.atoms[nb].symbol != "H"
+                )
+                if not bonded_to_carbonyl:
+                    count += 1
+            else:
+                count += 1
+        elif a.symbol == "N":
+            if a.is_aromatic:
+                # Exclude pyrrole/indole-like [nH] (only count [nH0;+0])
+                if total_h == 0 and a.formal_charge == 0:
+                    count += 1
+                continue
+            # Exclude amide/sulfonamide N single-bonded to C(=O)/S(=O)/P(=O)
+            is_amide_like = False
+            for bi in a.bond_indices:
+                b = mol.bonds[bi]
+                if b.bond_type == BondType.SINGLE:
+                    nb = b.end_idx if b.begin_idx == a.idx else b.begin_idx
+                    if mol.atoms[nb].symbol in {"C", "S", "P"} and _is_bonded_to_double_bonded_hetero(mol, nb):
+                        is_amide_like = True
+                        break
+            if not is_amide_like:
+                count += 1
+        elif a.symbol == "S":
+            # Count uncharged divalent S (thiols not next to =O, thioethers, aromatic thiophene)
+            if a.is_aromatic and a.formal_charge == 0:
+                count += 1
+            elif a.formal_charge == 0:
+                bond_order_sum = sum(mol.bonds[bi].GetBondTypeAsDouble() for bi in a.bond_indices) + total_h
+                if bond_order_sum <= 2.1:
+                    if total_h == 1:
+                        bonded_to_carbonyl = any(
+                            _is_bonded_to_double_bonded_hetero(mol, nb)
+                            for nb in a.neighbors
+                            if mol.atoms[nb].symbol != "H"
+                        )
+                        if not bonded_to_carbonyl:
+                            count += 1
+                    else:
+                        count += 1
     return count
 
 
@@ -1114,7 +1176,10 @@ def _compute_morgan_bitvect(mol: _Mol, radius: int = 2, nBits: int = 2048) -> Ex
             nxt[a.idx] = hashlib.md5(combined.encode()).hexdigest()[:12]
             bits.add(int(nxt[a.idx][:8], 16) % nBits)
         curr = nxt
-    return ExplicitBitVect(bits, num_bits=nBits)
+    fp = ExplicitBitVect(bits, num_bits=nBits)
+    fp.fingerprint_algorithm = "fallback_circular_md5_approx"
+    fp.is_exact_rdkit_morgan = False
+    return fp
 
 
 # ==============================================================================

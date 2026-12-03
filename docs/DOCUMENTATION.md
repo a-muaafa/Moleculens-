@@ -3,6 +3,7 @@
 **الاسم:** MolecuLens (عدسة الجزيئات)  
 **الشعار:** See Molecules. Understand Science.  
 **الفريق التطويري:** BioCode  
+**أعضاء الفريق:** أكرم عبد الحكيم، مالك هاني، عبد الرحمن عزيز، باسم محمد، حقاق بن يوسف  
 **الترخيص:** MIT License ([LICENSE](../LICENSE))
 
 ---
@@ -175,6 +176,24 @@ python -m unittest tests/test_pharmacology.py tests/test_offline_and_caching.py 
 python scripts/evaluate_logp.py
 python scripts/benchmark_rdkit_parity.py
 ```
+
+
+---
+
+## 5.5 متغيرات البيئة والإعدادات (`config/settings.py` & `.env.example`)
+
+| المتغير | القيمة الافتراضية | الوصف |
+|---|---|---|
+| `ALLOW_EXTERNAL_NETWORK` | `true` (و`false` في وضع Offline الصارم) | تفعيل أو إيقاف الاستعلام من المصادر الخارجية (`PubChem`, `ChEMBL`, `UniProt`, `PDB`, `Rhea`, `ORD`) |
+| `EXTERNAL_API_TIMEOUT_SECONDS` | `3` | المهلة القصوى للاتصال بالخدمات الخارجية بالثواني لمنع الانتظار الطويل |
+| `EXTERNAL_API_MAX_RETRIES` | `2` | عدد محاولات إعادة الاتصال المحدودة عند أخطاء الشبكة العابرة (مع فشل سريع لأخطاء SSL) |
+| `CACHE_TTL_SECONDS` | `3600` | مدة صلاحية السجل في ذاكرة التخزين المؤقت (`LRU Cache`) بالثواني |
+| `CACHE_MAX_ENTRIES` | `512` | الحد الأقصى لعدد السجلات المخزّنة مؤقتاً في الذاكرة |
+| `SHOW_EXPERIMENTAL_PHARMACOLOGY` | `false` | إبقاء الميزات التجريبية غير المنفذة في علم الأدوية معطّلة (لا يؤثر على قسم أساسيات علم الأدوية النشط) |
+
+### ملاحظات الشفافية العلمية حول `RDKit Fallback` ومجال انطباق `QSAR`
+- **`Pure-Python Fallback (v1.1)`:** يُستخدم فقط عند غياب مكتبة `RDKit` الأصلية. تحسّن حساب `HBA` لتطبيق استثناءات قواعد Lipinski/RDKit، وتوسم البصمة الدائرية صراحةً بأنها تقريب `fallback_circular_md5_approx` (`is_exact_rdkit_morgan = False`) وليست مطابقة بت-لبت لبصمات Morgan في RDKit الأصلي.
+- **مجال انطباق `QSAR` الخماسي:** تفرّق استجابة `evaluate_logp_prediction` صراحةً بين `valid_smiles` / `invalid_smiles` وبين `inside_applicability_domain` و`borderline` و`outside_applicability_domain` مع سرد الأسباب (الكتلة المولية، عدد الذرات الثقيلة، ومعامل الرافعة `Leverage h`).
 
 ---
 

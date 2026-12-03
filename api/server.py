@@ -22,7 +22,8 @@ def _json_safe(obj: Any) -> Any:
     if isinstance(obj, (list, tuple)):
         return [_json_safe(v) for v in obj]
     return obj
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from config.settings import ALLOW_EXTERNAL_NETWORK, SCIENTIFIC_DISCLAIMER_AR
@@ -32,9 +33,27 @@ from titration.titration_engine import TitrationEngine, solve_equilibrium_ph_exa
 
 app = FastAPI(
     title="MolecuLens Scientific REST API",
-    version="3.3.0",
-    description="Layered HTTP REST API for MolecuLens chemical exploration, reaction networks, titration equilibrium, and QSAR evaluation.",
+    version="3.4.0",
+    description="Layered HTTP REST API for MolecuLens chemical exploration, reaction networks, titration equilibrium, QSAR evaluation, and Pharmacology basics.",
 )
+
+
+@app.exception_handler(Exception)
+def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Prevents internal Python tracebacks from leaking to HTTP clients."""
+    return JSONResponse(
+        status_code=500,
+        content={
+            "ok": False,
+            "status_code": 500,
+            "ui_state": "error",
+            "endpoint": str(request.url.path),
+            "message_ar": "حدث خطأ داخلي غير متوقع أثناء معالجة الطلب. لم يتم كشف أي تفاصيل داخلية.",
+            "message_en": "An unexpected internal server error occurred.",
+            "error": {"code": "INTERNAL_SERVER_ERROR"},
+            "data": None,
+        },
+    )
 
 
 class ReactantItem(BaseModel):
@@ -61,6 +80,11 @@ class TitrationRequest(BaseModel):
 
 class LogPRequest(BaseModel):
     smiles: str = Field(..., min_length=1, max_length=500)
+
+
+class StructureModifyRequest(BaseModel):
+    smiles: str = Field(..., min_length=1, max_length=500)
+    modification_key: str = Field(..., min_length=1, max_length=80)
 
 
 @app.get("/api/v1/health")
@@ -142,10 +166,19 @@ def simulate_titration_endpoint(body: TitrationRequest) -> dict[str, Any]:
 
 
 @app.post("/api/v1/molecular/logp")
+@app.post("/api/v1/molecular-intelligence/logp")
 def evaluate_logp_endpoint(body: LogPRequest) -> dict[str, Any]:
     res = MolecuLensAPI.evaluate_logp(body.smiles)
     if not res.get("ok"):
         raise HTTPException(status_code=int(res.get("status_code", 400)), detail=res.get("message_ar", "Invalid SMILES"))
+    return _json_safe(res)
+
+
+@app.post("/api/v1/molecular-intelligence/modify")
+def modify_structure_endpoint(body: StructureModifyRequest) -> dict[str, Any]:
+    res = MolecuLensAPI.modify_structure(body.smiles, body.modification_key)
+    if not res.get("ok"):
+        raise HTTPException(status_code=int(res.get("status_code", 400)), detail=res.get("message_ar", "Modification failed"))
     return _json_safe(res)
 
 
@@ -174,5 +207,6 @@ def pharmacology_drug_detail_endpoint(drug_key: str) -> dict[str, Any]:
 
 
 @app.get("/api/v1/audit/scientific")
+@app.get("/api/v1/reactions/audit")
 def scientific_audit_endpoint() -> dict[str, Any]:
     return _json_safe(MolecuLensAPI.scientific_audit())
