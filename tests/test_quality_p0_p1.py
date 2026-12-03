@@ -147,20 +147,20 @@ class TestQualityP0AndP1Suite(unittest.TestCase):
         strong = TitrationEngine.simulate_titration("HCl", "NaOH", 0.1, 25.0, 0.1)
         self.assertTrue(strong["success"])
         self.assertAlmostEqual(strong["initial_ph"], 1.0, delta=0.05)
-        self.assertAlmostEqual(strong["equivalence_volume_ml"], 25.0, delta=0.05)
-        self.assertAlmostEqual(strong["equivalence_ph"], 7.0, delta=0.1)
+        self.assertAlmostEqual(strong["v_eq_ml"], 25.0, delta=0.05)
+        self.assertAlmostEqual(strong["ph_eq"], 7.0, delta=0.1)
 
         # Weak acid + strong base: 0.1 M CH3COOH (25 mL) + 0.1 M NaOH
         weak = TitrationEngine.simulate_titration("CH3COOH", "NaOH", 0.1, 25.0, 0.1)
         self.assertTrue(weak["success"])
         self.assertAlmostEqual(weak["initial_ph"], 2.88, delta=0.15)
-        self.assertGreater(weak["equivalence_ph"], 8.5)
+        self.assertGreater(weak["ph_eq"], 8.5)
 
         # Polyprotic acid: H3PO4 + NaOH
         poly = TitrationEngine.simulate_titration("H3PO4", "NaOH", 0.1, 25.0, 0.1)
         self.assertTrue(poly["success"])
         self.assertTrue(poly["is_polyprotic"])
-        self.assertGreaterEqual(len(poly.get("equivalence_points", [])), 2)
+        self.assertGreaterEqual(len(poly.get("step_equivalence_points", [])), 2)
 
         # Exact initial pH dilution check (0.1 M vs 0.001 M HCl)
         acid_spec = TitrationEngine.ACID_DATABASE["HCl"]
