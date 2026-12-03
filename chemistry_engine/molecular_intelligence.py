@@ -1613,13 +1613,50 @@ class MolecularIntelligence:
             hybrid_corr = float(qsar_bundle["_hybrid_res_predictor"].predict(feats)[0])
             hybrid_pred_logp = round(float(det["calculated_clogp"]) + hybrid_corr, 3)
 
+            ad_reasons_ar: list[str] = []
+            if not (ad["mw_min"] <= mw <= ad["mw_max"]):
+                ad_reasons_ar.append(f"الكتلة المولية ({mw:.1f} g/mol) خارج نطاق التدريب [{ad['mw_min']}–{ad['mw_max']}] g/mol.")
+            if not (ad["heavy_min"] <= heavy <= ad["heavy_max"]):
+                ad_reasons_ar.append(f"عدد الذرات الثقيلة ({heavy}) خارج نطاق التدريب [{ad['heavy_min']}–{ad['heavy_max']}].")
+            if leverage_h > lev_thresh:
+                ad_reasons_ar.append(f"معامل الرافعة (Leverage h = {leverage_h:.3f}) يتجاوز حد التحذير ({lev_thresh:.3f}).")
+
+            mw_span = max(1.0, float(ad["mw_max"]) - float(ad["mw_min"]))
+            near_mw_edge = (mw < float(ad["mw_min"]) + 0.05 * mw_span) or (mw > float(ad["mw_max"]) - 0.05 * mw_span)
+            near_lev_edge = (0.75 * lev_thresh <= leverage_h <= lev_thresh)
+
+            if not in_ad or leverage_h > lev_thresh:
+                ad_status = "outside_applicability_domain"
+                ad_label_ar = "خارج مجال الانطباق (Outside Applicability Domain)"
+                ad_label_en = "Outside Applicability Domain"
+                reliability_warning = True
+            elif near_lev_edge or near_mw_edge:
+                ad_status = "borderline"
+                ad_label_ar = "حدّي قرب حدود مجال الانطباق (Borderline)"
+                ad_label_en = "Borderline"
+                reliability_warning = True
+                if near_lev_edge:
+                    ad_reasons_ar.append(f"معامل الرافعة (h = {leverage_h:.3f}) قريب من حد التحذير ({lev_thresh:.3f}).")
+                if near_mw_edge:
+                    ad_reasons_ar.append(f"الكتلة المولية ({mw:.1f} g/mol) قريبة من حدود نطاق التدريب.")
+            else:
+                ad_status = "inside_applicability_domain"
+                ad_label_ar = "ضمن مجال الانطباق (Inside Applicability Domain)"
+                ad_label_en = "Inside Applicability Domain"
+                reliability_warning = False
+                ad_reasons_ar.append("الكتلة المولية وعدد الذرات الثقيلة ومعامل الرافعة ضمن نطاق مجموعة التدريب المرجعية.")
+
             ad_note = (
-                f"المركب ضمن مجال انطباق مجموعة التدريب ({qsar_bundle['n_train']} مركباً، الكتلة المولية MW بين {ad['mw_min']} و {ad['mw_max']} g/mol، وعدد الذرات الثقيلة بين {ad['heavy_min']} و {ad['heavy_max']})."
-                if in_ad
-                else f"تنبيه مجال الانطباق: المركب خارج نطاق تدريب النموذج (MW = {mw:.1f} g/mol، الذرات الثقيلة = {heavy} مقارنة بنطاق التدريب [{ad['mw_min']}-{ad['mw_max']}] g/mol)، لذا قد تنخفض موثوقية التنبؤ بالاستقراء."
+                f"{ad_label_ar}: " + " ".join(ad_reasons_ar)
             )
 
             qsar_eval = {
+                "smiles_status": "valid_smiles",
+                "applicability_domain_status": ad_status,
+                "applicability_domain_label_ar": ad_label_ar,
+                "applicability_domain_label_en": ad_label_en,
+                "applicability_reasons_ar": ad_reasons_ar,
+                "reliability_warning": reliability_warning,
                 "hybrid_predicted_logp": hybrid_pred_logp,
                 "prediction_uncertainty": prediction_uncertainty,
                 "feature_contributions": feature_contributions,

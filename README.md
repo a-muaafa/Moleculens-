@@ -2,7 +2,8 @@
 **Scientific Learning & Exploration Platform**  
 **الشعار (Slogan):** See Molecules. Understand Science.  
 **الفريق التطويري (Development Team):** BioCode  
-**التوثيق الشامل للمشروع (Documentation):** [📖 دليل وتوثيق المشروع الكامل (docs/DOCUMENTATION.md)](./docs/DOCUMENTATION.md) | [🔌 عقد واجهة البرمجة (docs/API_CONTRACT.md)](./docs/API_CONTRACT.md) | [📚 المصادر والتراخيص (SOURCES_AND_LICENSES.md)](./SOURCES_AND_LICENSES.md)
+**أعضاء الفريق (Team Members):** أكرم عبد الحكيم، مالك هاني، عبد الرحمن عزيز، باسم محمد، حقاق بن يوسف  
+**التوثيق الشامل للمشروع (Documentation):** [دليل وتوثيق المشروع الكامل (docs/DOCUMENTATION.md)](./docs/DOCUMENTATION.md) | [عقد واجهة البرمجة (docs/API_CONTRACT.md)](./docs/API_CONTRACT.md) | [المصادر والتراخيص (SOURCES_AND_LICENSES.md)](./SOURCES_AND_LICENSES.md)
 
 > **English summary (for judges):** MolecuLens is a bilingual (Arabic/English) learning platform for pharmacy and science students. It searches substances, shows 2D/3D structures, explains safety data, and computes reactions **only when they are documented or follow a verified general rule**. It never invents a reaction. Its LogP module separates the deterministic Wildman-Crippen calculation from a trained Ridge QSAR model and a Physics-Informed Hybrid Residual QSAR model validated with Holdout, 5-fold CV, 5-fold Bemis-Murcko Scaffold Split, and Leak-Free Leave-One-Chemical-Class-Out (LOCO), complete with per-molecule leverage uncertainty and feature attribution. Reproduce the numbers with `python scripts/evaluate_logp.py`.
 
@@ -176,7 +177,7 @@ pytest -v                      # تشغيل الاختبارات
 pytest --cov=. --cov-report=term-missing   # قياس التغطية
 ```
 
-تغطية ملفات الاختبار الـ 23:
+تغطية ملفات الاختبار الـ 24:
 - `tests/test_molecular_intelligence.py`: اختبارات حساب بصمات مورغان ومعامل تانيموتو، والتعديل البنيوي الافتراضي (`in silico`) وفحوصات الاستقرار ومطابقة السجل، وفصل حساب `cLogP` الحتمي عن تقييم `Ridge QSAR` التجريبي ومجال الانطباق.
 - `tests/test_what_if.py`: اختبارات مقارنة سيناريوهات ماذا لو، ورصد تحول المتفاعل المحدد، وتحليل أثر الضغط المرتكز على $\Delta n_{\text{gas}}$، وتحليل أثر الحرارة المرتكز على الإنثالبي والامتناع عن الاستنتاج عند غيابه.
 - `tests/test_reaction_visualizer.py`: اختبارات توليد صور SVG للمتفاعلات والنواتج، ومصفوفة تدقيق حفظ الذرات، وتمييز حسابات `ΔH` الموثقة عن العرض التوضيحي وإخفاء الأرقام الافتراضية في مخطط الطاقة.
@@ -197,6 +198,7 @@ pytest --cov=. --cov-report=term-missing   # قياس التغطية
 - `tests/test_titration_all_catalog.py`: اختبار ديناميكي شامل لجميع الأحماض الـ 41 والقواعد الـ 30 والكواشف الـ 23 المسجلة فعلياً، مع التحلل المائي والتأين الذاتي للماء والحالات الحدّية.
 - `tests/test_rdkit_fallback_parity.py`: اختبارات المطابقة والشفافية لبديل RDKit المدمج بلغة Python (SMILES، الأوزان الجزيئية، مورغان/تانيموتو، SMARTS، وBemis-Murcko Scaffolds).
 - `tests/test_pharmacology.py`: اختبارات قسم أساسيات علم الأدوية (المحاور الأربعة، تصنيف وبحث الأدوية الموثقة، مسارات FastAPI، وعدم اختلاق البيانات، وفحص عرض الواجهة).
+- `tests/test_quality_p0_p1.py`: اختبارات جودة وانحدار P0/P1 (قواعد HBA في بديل RDKit، التصنيف الخماسي لمجال انطباق QSAR، رفض `NaN`/`Inf` في حاسبة التراكيز، التحقق المرجعي للمعايرة والتفاعلات، المسارات القياسية لـ FastAPI، وتغطية `physicochemical.py`).
 
 ---
 

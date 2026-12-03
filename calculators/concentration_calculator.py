@@ -6,6 +6,16 @@ from typing import Dict, Any, Optional
 import math
 
 
+def _is_positive_finite(value: Any) -> bool:
+    """Returns True only for finite positive real numbers (rejects NaN, Inf, bool, None, <=0)."""
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(float(value))
+        and float(value) > 0.0
+    )
+
+
 class ConcentrationCalculator:
     """Calculates chemical solution concentrations and preparation recipes."""
 
@@ -21,8 +31,8 @@ class ConcentrationCalculator:
         Exactly one parameter of (mass_g, volume_l, molarity_m) should be None.
         molar_mass_g_mol is required and must be positive.
         """
-        if molar_mass_g_mol is None or molar_mass_g_mol <= 0:
-            return {"success": False, "error": "Molar mass must be greater than zero."}
+        if not _is_positive_finite(molar_mass_g_mol):
+            return {"success": False, "error": "Molar mass must be a finite number greater than zero."}
 
         none_count = sum(1 for v in [mass_g, volume_l, molarity_m] if v is None)
         if none_count != 1:
@@ -32,8 +42,8 @@ class ConcentrationCalculator:
             }
 
         if mass_g is None:
-            if volume_l <= 0 or molarity_m <= 0:
-                return {"success": False, "error": "Volume and molarity must be positive."}
+            if not _is_positive_finite(volume_l) or not _is_positive_finite(molarity_m):
+                return {"success": False, "error": "Volume and molarity must be finite positive numbers."}
             mass_calc = molarity_m * molar_mass_g_mol * volume_l
             moles = molarity_m * volume_l
             return {
@@ -50,8 +60,8 @@ class ConcentrationCalculator:
             }
 
         elif molarity_m is None:
-            if mass_g <= 0 or volume_l <= 0:
-                return {"success": False, "error": "Mass and volume must be positive."}
+            if not _is_positive_finite(mass_g) or not _is_positive_finite(volume_l):
+                return {"success": False, "error": "Mass and volume must be finite positive numbers."}
             moles = mass_g / molar_mass_g_mol
             molarity_calc = moles / volume_l
             return {
@@ -68,8 +78,8 @@ class ConcentrationCalculator:
             }
 
         else:
-            if mass_g <= 0 or molarity_m <= 0:
-                return {"success": False, "error": "Mass and molarity must be positive."}
+            if not _is_positive_finite(mass_g) or not _is_positive_finite(molarity_m):
+                return {"success": False, "error": "Mass and molarity must be finite positive numbers."}
             moles = mass_g / molar_mass_g_mol
             volume_calc = moles / molarity_m
             return {
@@ -92,8 +102,8 @@ class ConcentrationCalculator:
         equivalents_per_mole: float,
     ) -> Dict[str, Any]:
         """Calculates Normality N = M * n_eq."""
-        if molarity_m <= 0 or equivalents_per_mole <= 0:
-            return {"success": False, "error": "Molarity and valence equivalents must be positive."}
+        if not _is_positive_finite(molarity_m) or not _is_positive_finite(equivalents_per_mole):
+            return {"success": False, "error": "Molarity and valence equivalents must be finite positive numbers."}
         normality = molarity_m * equivalents_per_mole
         return {
             "success": True,
@@ -111,8 +121,8 @@ class ConcentrationCalculator:
         solution_volume_l: float,
     ) -> Dict[str, Any]:
         """Calculates ppm (mg/L) and ppb (ug/L) in aqueous solutions."""
-        if solute_mg <= 0 or solution_volume_l <= 0:
-            return {"success": False, "error": "Solute mass and solution volume must be positive."}
+        if not _is_positive_finite(solute_mg) or not _is_positive_finite(solution_volume_l):
+            return {"success": False, "error": "Solute mass and solution volume must be finite positive numbers."}
         ppm = solute_mg / solution_volume_l
         ppb = ppm * 1000.0
         return {
@@ -138,8 +148,10 @@ class ConcentrationCalculator:
         - 'w/v': (mass solute g / volume solution mL) * 100
         - 'v/v': (volume solute mL / volume solution mL) * 100
         """
-        if solute_amount <= 0 or solution_amount <= 0:
-            return {"success": False, "error": "Solute and solution quantities must be positive."}
+        if percent_type not in {"w/w", "w/v", "v/v"}:
+            return {"success": False, "error": "percent_type must be one of 'w/w', 'w/v', or 'v/v'."}
+        if not _is_positive_finite(solute_amount) or not _is_positive_finite(solution_amount):
+            return {"success": False, "error": "Solute and solution quantities must be finite positive numbers."}
         if solute_amount > solution_amount and percent_type in ["w/w", "v/v"]:
             return {"success": False, "error": "Solute amount cannot exceed total solution amount."}
 
@@ -182,14 +194,14 @@ class ConcentrationCalculator:
                 "error": "Provide exactly three of C1, V1, C2, and V2 to calculate the fourth.",
             }
 
-        if c1 is not None and c1 <= 0:
-            return {"success": False, "error": "C1 must be positive."}
-        if v1 is not None and v1 <= 0:
-            return {"success": False, "error": "V1 must be positive."}
-        if c2 is not None and c2 <= 0:
-            return {"success": False, "error": "C2 must be positive."}
-        if v2 is not None and v2 <= 0:
-            return {"success": False, "error": "V2 must be positive."}
+        if c1 is not None and not _is_positive_finite(c1):
+            return {"success": False, "error": "C1 must be a finite positive number."}
+        if v1 is not None and not _is_positive_finite(v1):
+            return {"success": False, "error": "V1 must be a finite positive number."}
+        if c2 is not None and not _is_positive_finite(c2):
+            return {"success": False, "error": "C2 must be a finite positive number."}
+        if v2 is not None and not _is_positive_finite(v2):
+            return {"success": False, "error": "V2 must be a finite positive number."}
 
         if v1 is None:
             if c1 <= c2:

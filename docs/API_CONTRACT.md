@@ -138,3 +138,17 @@
 - **المخرجات (`data` عند `200 OK`):**
   - `architecture_matrix`: تصنيف كل وظيفة في المنصة (نموذج مدرب `trained_ml_model` مقابل خوارزمية كيمياء معلوماتية `cheminformatics_graph_algorithm` مقابل قاعدة أو معادلة كيميائية حتمية `deterministic_rule_or_equation`).
   - `model_card`, `scaffold_split_evaluation`, `hybrid_residual_qsar`, `baseline_comparison_analysis`, `dataset_quality_audit`.
+
+
+### 4.7 فحص صحة الخدمة (`/api/v1/health`)
+- **المسار (`FastAPI`):** `GET /api/v1/health`
+- **المخرجات:** حالة الخدمة، إصدار الـ API، حالة وضع `Offline-First`، ومعلومات محرك الكيمياء (`RDKit` الأصلي أو `Pure-Python Fallback`).
+
+### 4.8 قسم أساسيات علم الأدوية (`/api/v1/pharmacology/*`)
+- `GET /api/v1/pharmacology/overview`: استرجاع المحاور التعليمية الأربعة النشطة، المجموعات الدوائية الخمس، عدد الأدوية الموثقة (9 أدوية)، المصادر (`ChEMBL`, `PubChem`), والتنويه التعليمي.
+- `GET /api/v1/pharmacology/drugs?class_id=all&q=...`: تصفية وبحث في الأدوية الموثقة فقط (يرفض مدخلات XSS برمز `400`).
+- `GET /api/v1/pharmacology/drugs/{drug_key}`: استرجاع بطاقة دواء موثق واحد (يرجع `404` إذا لم يكن الدواء مدرجاً في السجل الموثق دون اختلاق بيانات).
+
+### 4.9 توحيد مسارات FastAPI ومنع تسرب Tracebacks (`api/server.py`)
+- يدعم الخادم المسارات القياسية `/api/v1/molecular-intelligence/logp` و`/api/v1/molecular-intelligence/modify` و`/api/v1/reactions/audit` إلى جانب المسارات السابقة (`/api/v1/molecular/logp` و`/api/v1/audit/scientific`) للحفاظ على التوافق العكسي.
+- يتضمن الخادم معالج أخطاء عام (`@app.exception_handler(Exception)`) يضمن إرجاع غلاف JSON قياسي برمز `500` دون كشف أي تفاصيل داخلية أو Tracebacks.

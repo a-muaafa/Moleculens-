@@ -203,6 +203,14 @@ def run_parity_benchmark(require_native_rdkit: bool = False) -> dict[str, Any]:
     native_fps = []
     fb_fps = []
     mismatches_sample: list[dict[str, Any]] = []
+    mismatches_by_category: dict[str, list[dict[str, Any]]] = {
+        "formula": [],
+        "hba": [],
+        "logp": [],
+        "scaffold": [],
+        "smarts": [],
+        "tanimoto": [],
+    }
 
     for name, smi in BENCHMARK_150_SMILES:
         nm = n_Chem.MolFromSmiles(smi)
@@ -238,27 +246,43 @@ def run_parity_benchmark(require_native_rdkit: bool = False) -> dict[str, Any]:
         fsc = fb.MurckoScaffold.MurckoScaffoldSmiles(mol=fm)
         if nsc == fsc:
             counts["scaffold_exact"] += 1
+        elif len(mismatches_by_category["scaffold"]) < 5:
+            mismatches_by_category["scaffold"].append({"name": name, "smiles": smi, "native": nsc, "fallback": fsc})
 
-        if abs(float(n_Crip.MolLogP(nm)) - float(fb.Crippen.MolLogP(fm))) <= 0.5:
+        n_logp = float(n_Crip.MolLogP(nm))
+        f_logp = float(fb.Crippen.MolLogP(fm))
+        if abs(n_logp - f_logp) <= 0.5:
             counts["logp_within_0_5"] += 1
+        elif len(mismatches_by_category["logp"]) < 5:
+            mismatches_by_category["logp"].append({"name": name, "smiles": smi, "native": round(n_logp, 3), "fallback": round(f_logp, 3)})
+
         if abs(float(n_rdMD.CalcTPSA(nm)) - float(fb.rdMolDescriptors.CalcTPSA(fm))) <= 5.0:
             counts["tpsa_within_5_0"] += 1
         if int(n_Lip.NumHDonors(nm)) == int(fb.Lipinski.NumHDonors(fm)):
             counts["hbd_exact"] += 1
-        if int(n_Lip.NumHAcceptors(nm)) == int(fb.Lipinski.NumHAcceptors(fm)):
+
+        n_hba = int(n_Lip.NumHAcceptors(nm))
+        f_hba = int(fb.Lipinski.NumHAcceptors(fm))
+        if n_hba == f_hba:
             counts["hba_exact"] += 1
+        elif len(mismatches_by_category["hba"]) < 5:
+            mismatches_by_category["hba"].append({"name": name, "smiles": smi, "native": n_hba, "fallback": f_hba})
         if int(n_Lip.NumRotatableBonds(nm)) == int(fb.Lipinski.NumRotatableBonds(fm)):
             counts["rotatable_exact"] += 1
         if int(n_rdMD.CalcNumRings(nm)) == int(fb.rdMolDescriptors.CalcNumRings(fm)):
             counts["ring_count_exact"] += 1
 
-        for _, sma in SMARTS_PROBES:
+        for probe_name, sma in SMARTS_PROBES:
             npatt = n_Chem.MolFromSmarts(sma)
             fpatt = fb.Chem.MolFromSmarts(sma)
             if npatt is not None and fpatt is not None:
                 smarts_total += 1
-                if bool(nm.HasSubstructMatch(npatt)) == bool(fm.HasSubstructMatch(fpatt)):
+                n_hit = bool(nm.HasSubstructMatch(npatt))
+                f_hit = bool(fm.HasSubstructMatch(fpatt))
+                if n_hit == f_hit:
                     smarts_match += 1
+                elif len(mismatches_by_category["smarts"]) < 5:
+                    mismatches_by_category["smarts"].append({"name": name, "probe": probe_name, "native": n_hit, "fallback": f_hit})
 
         if nf != ff and len(mismatches_sample) < 10:
             mismatches_sample.append({"name": name, "smiles": smi, "native_formula": nf, "fallback_formula": ff})
@@ -276,6 +300,8 @@ def run_parity_benchmark(require_native_rdkit: bool = False) -> dict[str, Any]:
         tanimoto_pairs += 1
         if abs(nsim - fsim) <= 0.05:
             tanimoto_close += 1
+        elif len(mismatches_by_category["tanimoto"]) < 5:
+            mismatches_by_category["tanimoto"].append({"pair_indices": [i, j], "native": round(nsim, 4), "fallback": round(fsim, 4)})
 
     denom = max(1, counts["parsed_both"])
     rates = {
@@ -296,16 +322,35 @@ def run_parity_benchmark(require_native_rdkit: bool = False) -> dict[str, Any]:
         },
     }
 
+    strict_full_parity = (
+        rates["molecular_formula_exact_pct"] == 100.0
+        and rates["molecular_weight_within_0_1_da_pct"] >= 99.0
+        and rates["morgan_fingerprint_exact_pct"] == 100.0
+        and rates["descriptors"]["hba_exact_pct"] >= 95.0
+        and rates["descriptors"]["logp_within_0_5_pct"] >= 95.0
+    )
+    core_structural_parity = (
+        rates["molecular_formula_exact_pct"] == 100.0
+        and rates["molecular_weight_within_0_1_da_pct"] >= 99.0
+        and rates["descriptors"]["ring_count_exact_pct"] == 100.0
+    )
+
     return {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "benchmark_size": total,
         "parsed_both_count": counts["parsed_both"],
         "native_rdkit_available": True,
         "native_rdkit_version": native["version"],
-        "fallback_version": "pure-python-fallback-1.0",
-        "parity_verified": True,
+        "fallback_version": "pure-python-fallback-1.1",
+        "parity_verified": core_structural_parity,
+        "strict_full_parity_achieved": strict_full_parity,
+        "fingerprint_equivalence_note": (
+            "Fallback uses a circular MD5 neighborhood bit-folding approximation, not RDKit's C++ Morgan hash; "
+            "bit indices are intentionally non-identical (0% bit-exact parity) and must not be treated as exact Morgan Fingerprints."
+        ),
         "property_match_rates_pct": rates,
         "formula_mismatches_sample": mismatches_sample,
+        "mismatches_by_category": mismatches_by_category,
     }
 
 
