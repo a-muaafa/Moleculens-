@@ -102,38 +102,50 @@ def render_pharmacology_view(lang: str = "ar") -> None:
     option_ids = [item[0] for item in class_options]
     option_labels = dict(class_options)
 
-    f1, f2 = st.columns([1.2, 1.0])
+    f1, f2 = st.columns([1.15, 1.0])
     with f1:
         selected_class = st.selectbox(
-            "1. تصفية حسب المجموعة الدوائية (Drug Classification):"
+            "1. المجموعة الدوائية (Drug Classification):"
             if is_ar
-            else "1. Filter by Drug Classification:",
+            else "1. Drug Classification:",
             options=option_ids,
             format_func=lambda cid: option_labels.get(cid, cid),
             key="pharmacology_class_filter",
         )
-    with f2:
-        search_query = st.text_input(
-            "بحث عن دواء متوفر (بالعربية أو الإنجليزية أو الصيغة):"
-            if is_ar
-            else "Search verified drugs (name or formula):",
-            placeholder="مثال: Aspirin، باراسيتامول، Metformin" if is_ar else "e.g., Aspirin, Metformin, C9H8O4",
-            key="pharmacology_search_query",
-        )
 
-    drugs_res = MolecuLensAPI.list_pharmacology_drugs(
-        class_id=selected_class,
-        query=search_query.strip() if search_query else None,
-    )
+    drugs_res = MolecuLensAPI.list_pharmacology_drugs(class_id=selected_class)
     if not drugs_res.get("ok"):
         st.error(
             drugs_res.get("message_ar")
             if is_ar
-            else drugs_res.get("message_en", "Invalid search query.")
+            else drugs_res.get("message_en", "Unable to load drugs for the selected class.")
         )
         return
 
     drugs = drugs_res["data"].get("drugs", [])
+    if not drugs:
+        st.info(
+            "لا تتوفر أدوية موثقة ضمن هذه المجموعة حالياً. "
+            "يقتصر القسم على السجلات الموثقة فقط ولا يعرض بيانات تقديرية."
+            if is_ar
+            else "No verified drugs are currently available in this class."
+        )
+        return
+
+    drug_keys = [d["key"] for d in drugs]
+    drug_labels = {
+        d["key"]: f"{d['name_ar']} — {d['name_en']} ({d['basic_drug_info'].get('formula') or '—'})"
+        for d in drugs
+    }
+    with f2:
+        selected_drug_key = st.selectbox(
+            "2. اختر الدواء الموثق (Select Verified Drug):"
+            if is_ar
+            else "2. Select Verified Drug:",
+            options=drug_keys,
+            format_func=lambda k: drug_labels.get(k, k),
+            key="pharmacology_selected_drug",
+        )
 
     # Show active class summary when a specific class is selected
     if selected_class != "all":
@@ -150,29 +162,6 @@ def render_pharmacology_view(lang: str = "ar") -> None:
 """,
                 unsafe_allow_html=True,
             )
-
-    if not drugs:
-        st.info(
-            "لم يُعثر على دواء مطابق في السجل الدوائي الموثق حالياً. "
-            "يحتوي هذا القسم على مجموعة تعليمية محدودة وموثقة فقط، ولا يعرض نتائج غير موثقة أو تقديرية."
-            if is_ar
-            else "No matching drug found in the currently verified Pharmacology catalog. "
-            "This section displays only documented entries and does not fabricate results."
-        )
-        return
-
-    # 3. Select a drug to inspect the 4 foundational pharmacology sections
-    drug_keys = [d["key"] for d in drugs]
-    drug_labels = {
-        d["key"]: f"{d['name_ar']} — {d['name_en']} ({d['basic_drug_info'].get('formula') or '—'})"
-        for d in drugs
-    }
-    selected_drug_key = st.selectbox(
-        "اختر الدواء لاستعراض بطاقته التعليمية:" if is_ar else "Select a drug to inspect its educational card:",
-        options=drug_keys,
-        format_func=lambda k: drug_labels.get(k, k),
-        key="pharmacology_selected_drug",
-    )
 
     selected_drug = next((d for d in drugs if d["key"] == selected_drug_key), drugs[0])
     cls_info = selected_drug["drug_classification"]

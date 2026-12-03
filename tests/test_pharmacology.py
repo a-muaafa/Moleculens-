@@ -246,15 +246,14 @@ class TestSimplifiedPharmacologyModule(unittest.TestCase):
             self.assertIn("Therapeutic Uses", combined_html)
             self.assertIn("Basic Drug Information", combined_html)
 
-            # 2. Render Pharmacology view with no matching search result (honest empty message)
-            mock_st_empty = _make_mock_streamlit(selectbox_index=0, text_input_value="drug_not_in_db_xyz")
-            sys.modules["streamlit"] = mock_st_empty
+            # 2. Render Pharmacology view with a specific drug class selected (closed dropdown)
+            mock_st_cls = _make_mock_streamlit(selectbox_index=1)
+            sys.modules["streamlit"] = mock_st_cls
             sys.modules.pop("frontend.pharmacology_view", None)
-            pv_empty = importlib.import_module("frontend.pharmacology_view")
-            pv_empty.render_pharmacology_view(lang="ar")
-            self.assertEqual(mock_st_empty._errors, [])
-            self.assertEqual(mock_st_empty._dataframes, [])
-            self.assertTrue(any("لم يُعثر" in msg for msg in mock_st_empty._infos))
+            pv_cls = importlib.import_module("frontend.pharmacology_view")
+            pv_cls.render_pharmacology_view(lang="ar")
+            self.assertEqual(mock_st_cls._errors, [])
+            self.assertTrue(len(mock_st_cls._dataframes) == 1)
 
             # 3. Render Home overview and confirm active Pharmacology card
             mock_st_home = _make_mock_streamlit()
